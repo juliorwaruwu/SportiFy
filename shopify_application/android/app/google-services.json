@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1088897337412",
+    "project_id": "sportfy-a01c6",
+    "storage_bucket": "sportfy-a01c6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1088897337412:android:29e65096e7b9ab26ded411",
+        "android_client_info": {
+          "package_name": "com.example.shopify_application"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDbj-T0qq2UxDvyDJFPKZLNLZdWUWypCBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
