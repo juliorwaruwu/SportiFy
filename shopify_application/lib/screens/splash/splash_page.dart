@@ -1,20 +1,42 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-import '../home/home_page.dart';
+// import '../home/home_page.dart';
+// import '../auth/login_page.dart';
 
-class SplashPage extends StatelessWidget {
-  const SplashPage({super.key});
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Timer untuk delay splash 2 detik lalu cek login
+    Timer(const Duration(seconds: 2), _checkLogin);
+  }
+
+  void _checkLogin() {
+    User? user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      // kalau belum login
+      Navigator.pushReplacementNamed(context, "/login");
+    } else {
+      // kalau sudah login
+      Navigator.pushReplacementNamed(context, "/home");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Future.delayed(const Duration(seconds: 5), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const HomePage()),
-      );
-    });
-
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -35,7 +57,7 @@ class SplashPage extends StatelessWidget {
             Column(
               children: [
                 Text(
-                  "VULPINE",
+                  "Sportify",
                   style: GoogleFonts.bebasNeue(
                     textStyle: const TextStyle(
                       fontSize: 56,
@@ -45,17 +67,17 @@ class SplashPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  "ATHLETICS",
-                  style: GoogleFonts.orbitron(
-                    textStyle: const TextStyle(
-                      fontSize: 28,
-                      color: Color.fromARGB(255, 238, 243, 240),
-                      letterSpacing: 3,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                // Text(
+                //   "Application",
+                //   style: GoogleFonts.orbitron(
+                //     textStyle: const TextStyle(
+                //       fontSize: 28,
+                //       color: Color.fromARGB(255, 238, 243, 240),
+                //       letterSpacing: 3,
+                //       fontWeight: FontWeight.w600,
+                //     ),
+                //   ),
+                // ),
               ],
             ),
           ],
