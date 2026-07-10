@@ -1,102 +1,98 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:shopify_application/models/cart_model.dart';
 import 'package:shopify_application/models/product_model.dart';
 
-class CartItem {
-  final Product product;
-  int quantity;
-
-  CartItem({required this.product, this.quantity = 1});
-
-  Map<String, dynamic> toJson() {
-    return {
-      "id": product.id,
-      "title": product.title,
-      "price": product.price,
-      "img": product.img,
-      "quantity": quantity,
-    };
-  }
-}
-
 class CartProvider with ChangeNotifier {
-  List<CartItem> items = [];
+  List<CartItem> _items = [];
 
-  double get totalPrice {
-    return items.fold(
-        0, (sum, item) => sum + (double.parse(item.product.price) * item.quantity));
-  }
+  List<CartItem> get items => _items;
 
-  // 🟢 Tambah ke cart
+  int get itemCount => _items.fold(0, (acc, item) => acc + item.quantity);
+
+  double get totalPrice =>
+      _items.fold(0.0, (acc, item) => acc + item.totalPrice);
+
+  // 🟢 Add to cart (or increment quantity if already exists)
   Future<void> addToCart(Product product, String uid) async {
-    final index = items.indexWhere((i) => i.product.id == product.id);
+    final index = _items.indexWhere((i) => i.product.id == product.id);
 
     if (index >= 0) {
-      items[index].quantity++;
+      _items[index].quantity++;
     } else {
-      items.add(CartItem(product: product));
+      _items.add(CartItem(product: product));
     }
 
     notifyListeners();
-    _saveCartToFirestore(uid);
+    await _saveCartToFirestore(uid);
   }
 
-  // 🔵 Tambah quantity
-  void increaseQuantity(int index, String uid) {
-    items[index].quantity++;
+  // 🔵 Increase quantity
+  Future<void> increaseQuantity(int index, String uid) async {
+    _items[index].quantity++;
     notifyListeners();
-    _saveCartToFirestore(uid);
+    await _saveCartToFirestore(uid);
   }
 
-  // 🔵 Kurangi quantity
-  void decreaseQuantity(int index, String uid) {
-    if (items[index].quantity > 1) {
-      items[index].quantity--;
+  // 🔵 Decrease quantity (remove if hits 0)
+  Future<void> decreaseQuantity(int index, String uid) async {
+    if (_items[index].quantity > 1) {
+      _items[index].quantity--;
     } else {
-      items.removeAt(index);
+      _items.removeAt(index);
     }
     notifyListeners();
-    _saveCartToFirestore(uid);
+    await _saveCartToFirestore(uid);
   }
 
-  // 🔴 Hapus item
-  void removeFromCart(Product product, String uid) {
-    items.removeWhere((i) => i.product.id == product.id);
+  // 🔴 Remove item entirely
+  Future<void> removeFromCart(Product product, String uid) async {
+    _items.removeWhere((i) => i.product.id == product.id);
     notifyListeners();
-    _saveCartToFirestore(uid);
+    await _saveCartToFirestore(uid);
   }
 
-  // 🟣 Simpan cart ke Firestore
+  // 🗑 Clear entire cart
+  Future<void> clearCart(String uid) async {
+    _items = [];
+    notifyListeners();
+    await _saveCartToFirestore(uid);
+  }
+
+  // 🗑 Clear locally (on logout, no Firestore write)
+  void clearLocalCart() {
+    _items = [];
+    notifyListeners();
+  }
+
+  // 🟣 Save cart to Firestore
   Future<void> _saveCartToFirestore(String uid) async {
-    await FirebaseFirestore.instance
-        .collection("carts")
-        .doc(uid)
-        .set({
-      "items": items.map((e) => e.toJson()).toList(),
-    });
+    try {
+      await FirebaseFirestore.instance.collection('carts').doc(uid).set({
+        'items': _items.map((e) => e.toJson()).toList(),
+      });
+    } catch (e) {
+      debugPrint('Error saving cart: $e');
+    }
   }
 
-  // 🟡 Listen realtime cart dari Firestore
+  // 🟡 Listen to real-time cart from Firestore
   void listenCart(String uid) {
     FirebaseFirestore.instance
-        .collection("carts")
+        .collection('carts')
         .doc(uid)
         .snapshots()
         .listen((snap) {
-      if (!snap.exists) return;
+      if (!snap.exists) {
+        _items = [];
+        notifyListeners();
+        return;
+      }
 
-      List data = snap.data()?["items"] ?? [];
+      final List data = snap.data()?['items'] ?? [];
 
-      items = data.map((item) {
-        return CartItem(
-          product: Product(
-            id: item["id"],
-            title: item["title"],
-            price: item["price"],
-            img: item["img"],
-          ),
-          quantity: item["quantity"],
-        );
+      _items = data.map((item) {
+        return CartItem.fromJson(item as Map<String, dynamic>);
       }).toList();
 
       notifyListeners();

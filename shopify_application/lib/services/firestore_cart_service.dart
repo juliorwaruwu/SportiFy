@@ -72,7 +72,9 @@ class FirestoreCartService {
   Future<void> clearCart(String uid) async {
     final snap = await _cartCol(uid).get();
     final batch = _db.batch();
-    for (var d in snap.docs) batch.delete(d.reference);
+    for (var d in snap.docs) {
+      batch.delete(d.reference);
+    }
     await batch.commit();
   }
 }

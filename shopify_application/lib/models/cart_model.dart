@@ -2,7 +2,7 @@
 import 'product_model.dart';
 
 class CartItem {
-  String? id; // <-- Firestore document id (optional)
+  String? id; // Firestore document id (optional)
   final Product product;
   int quantity;
 
@@ -12,11 +12,8 @@ class CartItem {
     this.quantity = 1,
   });
 
-  /// Hitung total harga untuk 1 item
-  double get totalPrice {
-    String cleanPrice = product.price.replaceAll(RegExp(r'[^0-9.]'), '');
-    return (double.tryParse(cleanPrice) ?? 0) * quantity;
-  }
+  /// Total price for this cart item (quantity × unit price)
+  double get totalPrice => product.priceValue * quantity;
 
   Map<String, dynamic> toJson() {
     return {
@@ -29,7 +26,7 @@ class CartItem {
     return CartItem(
       id: id,
       product: Product.fromJson(json['product'] as Map<String, dynamic>),
-      quantity: json['quantity'] ?? 1,
+      quantity: (json['quantity'] ?? 1) as int,
     );
   }
 }
@@ -39,9 +36,9 @@ class Cart {
 
   Cart({List<CartItem>? items}) : items = items ?? [];
 
-  double calculateTotal() {
-    return items.fold(0, (sum, item) => sum + item.totalPrice);
-  }
+  double get totalPrice => items.fold(0, (sum, item) => sum + item.totalPrice);
+
+  int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
 
   void addProduct(Product product) {
     final index = items.indexWhere((i) => i.product.id == product.id);
