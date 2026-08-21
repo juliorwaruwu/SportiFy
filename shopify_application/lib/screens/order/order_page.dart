@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:shopify_application/models/cart_model.dart';
+import 'package:shopify_application/models/history_provider.dart';
 
 class OrderPage extends StatefulWidget {
   final double total;
   final String paymentMethod;
   final String address;
+  final List<CartItem> items;
+  final double subtotal;
+  final double shipping;
 
   const OrderPage({
     super.key,
     required this.total,
     required this.paymentMethod,
     required this.address,
+    this.items = const [],
+    this.subtotal = 0,
+    this.shipping = 0,
   });
 
   @override
@@ -23,8 +32,8 @@ class _OrderPageState extends State<OrderPage>
   late Animation<double> _scaleAnim;
   late Animation<double> _fadeAnim;
 
-  // Generate a mock order ID
-  final String _orderId = 'SPT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+  final String _orderId =
+      'SPT-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
   @override
   void initState() {
@@ -42,6 +51,26 @@ class _OrderPageState extends State<OrderPage>
           curve: const Interval(0.4, 1.0, curve: Curves.easeIn)),
     );
     _controller.forward();
+
+    // Save to history
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _saveToHistory();
+    });
+  }
+
+  void _saveToHistory() {
+    final historyProvider =
+        Provider.of<HistoryProvider>(context, listen: false);
+    historyProvider.addOrder(OrderHistory(
+      orderId: _orderId,
+      date: DateTime.now(),
+      items: widget.items,
+      subtotal: widget.subtotal,
+      shipping: widget.shipping,
+      total: widget.total,
+      paymentMethod: widget.paymentMethod,
+      address: widget.address,
+    ));
   }
 
   @override
@@ -53,15 +82,13 @@ class _OrderPageState extends State<OrderPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF122118),
+      backgroundColor: const Color(0xFF0a1a10),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
               const Spacer(),
-
-              // Animated success icon
               ScaleTransition(
                 scale: _scaleAnim,
                 child: Container(
@@ -76,7 +103,8 @@ class _OrderPageState extends State<OrderPage>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF36e27b).withValues(alpha: 0.3),
+                        color:
+                            const Color(0xFF36e27b).withValues(alpha: 0.3),
                         blurRadius: 40,
                         spreadRadius: 5,
                       ),
@@ -90,8 +118,6 @@ class _OrderPageState extends State<OrderPage>
                 ),
               ),
               const SizedBox(height: 28),
-
-              // Title & subtitle
               FadeTransition(
                 opacity: _fadeAnim,
                 child: Column(
@@ -109,7 +135,7 @@ class _OrderPageState extends State<OrderPage>
                       'Your order has been placed successfully.\nWe\'ll send you a notification when it ships.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.splineSans(
-                        color: const Color(0xFF95c6a9),
+                        color: const Color(0xFF7aad8e),
                         fontSize: 14,
                         height: 1.6,
                       ),
@@ -117,20 +143,17 @@ class _OrderPageState extends State<OrderPage>
                   ],
                 ),
               ),
-
               const SizedBox(height: 36),
-
-              // Order details card
               FadeTransition(
                 opacity: _fadeAnim,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1b2e23),
+                    color: const Color(0xFF142218),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                        color: const Color(0xFF36e27b).withValues(alpha: 0.2)),
+                        color: const Color(0xFF1e3526), width: 1),
                   ),
                   child: Column(
                     children: [
@@ -138,13 +161,13 @@ class _OrderPageState extends State<OrderPage>
                           label: 'Order ID',
                           value: _orderId,
                           valueBold: true),
-                      const Divider(color: Colors.white12, height: 20),
+                      const Divider(color: Color(0xFF1e3526), height: 20),
                       _detailRow(
-                          label: 'Total Paid',
-                          value:
-                              '\$${widget.total.toStringAsFixed(2)}',
-                          valueColor: const Color(0xFF36e27b),
-                          valueBold: true),
+                        label: 'Total Paid',
+                        value: '\$${widget.total.toStringAsFixed(2)}',
+                        valueColor: const Color(0xFF36e27b),
+                        valueBold: true,
+                      ),
                       const SizedBox(height: 8),
                       _detailRow(
                           label: 'Payment',
@@ -158,24 +181,24 @@ class _OrderPageState extends State<OrderPage>
                       _detailRow(
                           label: 'Est. Delivery',
                           value: '3–5 business days'),
+                      const SizedBox(height: 8),
+                      _detailRow(
+                          label: 'Items',
+                          value: '${widget.items.length} products'),
                     ],
                   ),
                 ),
               ),
-
               const Spacer(),
-
-              // Buttons
               FadeTransition(
                 opacity: _fadeAnim,
                 child: Column(
                   children: [
                     SizedBox(
                       width: double.infinity,
-                      height: 52,
+                      height: 56,
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          // Pop back to home (clear the navigation stack)
                           Navigator.of(context).pushNamedAndRemoveUntil(
                             '/home',
                             (route) => false,
@@ -193,7 +216,7 @@ class _OrderPageState extends State<OrderPage>
                           backgroundColor: const Color(0xFF36e27b),
                           foregroundColor: Colors.black,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                              borderRadius: BorderRadius.circular(16)),
                         ),
                       ),
                     ),
@@ -203,21 +226,30 @@ class _OrderPageState extends State<OrderPage>
                       height: 48,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          // TODO: Navigate to order history
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                            '/home',
+                            (route) => false,
+                          );
+                          // After navigation, switch to history tab
+                          // User can tap history tab manually
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: const Text('Order history coming soon!'),
-                              backgroundColor: Colors.grey.shade800,
+                              content: const Text(
+                                  'Check the History tab to view your order'),
+                              backgroundColor: const Color(0xFF142218),
                               behavior: SnackBarBehavior.floating,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
+                                borderRadius: BorderRadius.circular(12),
+                                side: const BorderSide(
+                                    color: Color(0xFF36e27b), width: 0.5),
+                              ),
                             ),
                           );
                         },
                         icon: const Icon(Icons.receipt_long_outlined,
                             size: 18),
                         label: Text(
-                          'View Order Details',
+                          'View Order History',
                           style: GoogleFonts.splineSans(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -228,7 +260,7 @@ class _OrderPageState extends State<OrderPage>
                           side: const BorderSide(
                               color: Color(0xFF36e27b), width: 1.5),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
+                              borderRadius: BorderRadius.circular(16)),
                         ),
                       ),
                     ),
@@ -258,7 +290,7 @@ class _OrderPageState extends State<OrderPage>
           child: Text(
             label,
             style: GoogleFonts.splineSans(
-              color: const Color(0xFF95c6a9),
+              color: const Color(0xFF7aad8e),
               fontSize: 13,
             ),
           ),

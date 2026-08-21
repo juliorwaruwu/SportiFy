@@ -8,6 +8,7 @@ import 'package:shopify_application/config/theme.dart';
 import 'package:shopify_application/models/auth_provider.dart' as auth;
 import 'package:shopify_application/models/cart_provider.dart';
 import 'package:shopify_application/models/wishlist_provider.dart';
+import 'package:shopify_application/models/history_provider.dart';
 
 // 🧭 Screens
 import 'package:shopify_application/screens/splash/splash_page.dart';
@@ -27,6 +28,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => auth.AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => WishlistProvider()),
+        ChangeNotifierProvider(create: (_) => HistoryProvider()),
       ],
       child: const MyApp(),
     ),

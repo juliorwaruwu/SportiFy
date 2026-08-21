@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shopify_application/models/auth_provider.dart' as auth;
 import 'package:shopify_application/models/cart_provider.dart';
+import 'package:shopify_application/models/cart_model.dart';
 import 'package:shopify_application/screens/order/order_page.dart';
 
 class CheckoutPage extends StatefulWidget {
@@ -80,6 +81,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final uid =
         Provider.of<auth.AuthProvider>(context, listen: false).user!.uid;
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    final cartItems = List<CartItem>.from(cartProvider.items);
     await cartProvider.clearCart(uid);
 
     setState(() => _isLoading = false);
@@ -93,6 +95,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
           total: widget.total,
           paymentMethod: _selectedPayment,
           address: '${_addressController.text}, ${_cityController.text}',
+          items: cartItems,
+          subtotal: widget.subtotal,
+          shipping: widget.shipping,
         ),
       ),
     );
